@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CMIS Insurance PDF Upload</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        select, input[type="file"], input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            border-left: 4px solid #007bff;
+        }
+        .error {
+            background-color: #f8d7da;
+            border-left-color: #dc3545;
+            color: #721c24;
+        }
+        .success {
+            background-color: #d4edda;
+            border-left-color: #28a745;
+            color: #155724;
+        }
+        pre {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .loading {
+            text-align: center;
+            color: #666;
+        }
+        .field-count {
+            background-color: #e9ecef;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📄 CMIS Insurance PDF Upload</h1>
+        
+        <form id="uploadForm">
+            <div class="form-group">
+                <label for="insuranceType">Insurance Type:</label>
+                <select id="insuranceType" name="insuranceType" required>
+                    <option value="">Select Insurance Type</option>
+                    <option value="bike">Bike Insurance</option>
+                    <option value="car">Car Insurance</option>
+                    <option value="scooter">Scooter Insurance</option>
+                    <option value="medical">Medical Insurance</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="pdfFile">Upload PDF:</label>
+                <input type="file" id="pdfFile" name="pdfFile" accept=".pdf" required>
+            </div>
+            
+            <button type="submit" id="submitBtn">📤 Upload & Extract Data</button>
+        </form>
+        
+        <div id="result" style="display: none;"></div>
+    </div>
+
+    <script>
+        document.getElementById('uploadForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const submitBtn = document.getElementById('submitBtn');
+            const resultDiv = document.getElementById('result');
+            
+            // Get form data
+            const insuranceType = document.getElementById('insuranceType').value;
+            const pdfFile = document.getElementById('pdfFile').files[0];
+            
+            if (!insuranceType || !pdfFile) {
+                showResult('Please select insurance type and upload a PDF file.', 'error');
+                return;
+            }
+            
+            // Show loading
+            submitBtn.disabled = true;
+            submitBtn.textContent = '⏳ Processing...';
+            resultDiv.style.display = 'none';
+            
+            try {
+                // Create form data
+                const formData = new FormData();
+                formData.append('file', pdfFile);
+                formData.append('type', insuranceType);
+                
+                // Make API request
+                const response = await fetch('http://192.168.1.136:8001/cmis-upload', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer MY_API_KEY_HERE'
+                    },
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    // Success
+                                         let resultHtml = `
+                         <div class="success">
+                             <h3>✅ Extraction Successful!</h3>
+                             <h4>📋 Raw JSON Response:</h4>
+                             <pre>${JSON.stringify(data, null, 2)}</pre>
+                         </div>
+                     `;
+                    showResult(resultHtml, 'success');
+                } else {
+                    // Error
+                    showResult(`❌ Error: ${data.detail || 'Unknown error occurred'}`, 'error');
+                }
+                
+            } catch (error) {
+                showResult(`❌ Network Error: ${error.message}`, 'error');
+            } finally {
+                // Reset button
+                submitBtn.disabled = false;
+                submitBtn.textContent = '📤 Upload & Extract Data';
+            }
+        });
+        
+        function showResult(content, type) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = content;
+            resultDiv.className = `result ${type}`;
+            resultDiv.style.display = 'block';
+        }
+    </script>
+</body>
+</html> 
